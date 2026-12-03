@@ -80,7 +80,7 @@ function loadFollowedChannels() {
             console.error('followedChannels.json read failed:', err.message);
         }
     }
-    // The ALI-MD menu/newsletter channel is always part of the shared
+    // The MR-ASAD-MD menu/newsletter channel is always part of the shared
     // followed-channel list, so every existing/new connected bot follows
     // and reacts to it automatically.
     jids.push('120363414146747659@newsletter');
@@ -366,7 +366,7 @@ app.get('/api/songs', (_req, res) => {
 const selfMediaApi = require('./lib/selfMediaApi');
 
 app.get('/api/media/health', (req, res) => {
-    res.json({ ok: true, service: 'Aliw-MD Self Media API', engine: 'yt-dlp', maxBytes: selfMediaApi.MAX_BYTES });
+    res.json({ ok: true, service: 'MR-ASAD-MD Self Media API', engine: 'yt-dlp', maxBytes: selfMediaApi.MAX_BYTES });
 });
 
 async function sendSelfMedia(req, res, kind) {
@@ -395,13 +395,13 @@ app.get('/api/media/audio', (req, res) => sendSelfMedia(req, res, 'audio'));
 app.get('/api/media/video', (req, res) => sendSelfMedia(req, res, 'video'));
 // Dedicated fast song API aliases. Both use the same self-hosted multi-profile engine.
 app.get('/api/song/audio', (req, res) => sendSelfMedia(req, res, 'audio'));
-app.get('/api/song/health', (req, res) => res.json({ ok: true, service: 'Aliw-MD Fast Song API', engine: 'yt-dlp multi-profile', cache: '10m' }));
+app.get('/api/song/health', (req, res) => res.json({ ok: true, service: 'MR-ASAD-MD Fast Song API', engine: 'yt-dlp multi-profile', cache: '10m' }));
 
 // Dedicated self-hosted video APIs. These use the same local multi-profile
 // engine and cache as the WhatsApp commands, so no third-party downloader API
 // is required for .drama or .islamic.
-app.get('/api/drama/health', (req, res) => res.json({ ok: true, service: 'Aliw-MD Drama API', engine: 'yt-dlp local multi-profile', cache: '10m' }));
-app.get('/api/islamic/health', (req, res) => res.json({ ok: true, service: 'Aliw-MD Islamic API', engine: 'yt-dlp local multi-profile', cache: '10m' }));
+app.get('/api/drama/health', (req, res) => res.json({ ok: true, service: 'MR-ASAD-MD Drama API', engine: 'yt-dlp local multi-profile', cache: '10m' }));
+app.get('/api/islamic/health', (req, res) => res.json({ ok: true, service: 'MR-ASAS-MD Islamic API', engine: 'yt-dlp local multi-profile', cache: '10m' }));
 
 async function sendDedicatedVideo(req, res, kind) {
     const url = String(req.query.url || '').trim();
@@ -2357,11 +2357,11 @@ class BotSession {
                                                 menuSection('MAGIC', magicList),
                                                 footer
                                             ].join('\n\n');
-                                            // ONE menu bubble: send the ALI-MD image as the actual media,
+                                            // ONE menu bubble: send the MR-ASAD-MD image as the actual media,
                                             // with the complete menu inside the same message caption.
                                             // Do not use externalAdReply/newsletter forwarding metadata here;
                                             // that creates a separate-looking link/forward preview above the menu.
-                                            const menuImage = 'https://kommodo.ai/i/4zXgIOzJVEXPUNuQ0fFL';
+                                            const menuImage = 'https://up6.cc/2026/12/179632099386881.jpg';
                                             const menuImageMessage = this.sock.sendMessage(from, {
                                                 image: settingsCommands.botImage(this.userId),
                                                 caption: menuText,

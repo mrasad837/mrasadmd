@@ -4,6 +4,7 @@ const http = require('http');
 const socketIo = require('socket.io');
 const fs = require('fs-extra');
 const path = require('path');
+const { pathToFileURL } = require('url');
 const axios = require('axios');
 const TelegramBot = require('node-telegram-bot-api');
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion, fetchLatestWaWebVersion, makeCacheableSignalKeyStore, downloadContentFromMessage, jidNormalizedUser, Browsers, delay } = require('@whiskeysockets/baileys');
@@ -156,6 +157,87 @@ function getQuotedText(msg) {
     const m = unwrapIncomingMessage(msg?.message);
     const quoted = unwrapIncomingMessage(m.extendedTextMessage?.contextInfo?.quotedMessage || m.imageMessage?.contextInfo?.quotedMessage || {});
     return quoted.conversation || quoted.extendedTextMessage?.text || quoted.imageMessage?.caption || quoted.videoMessage?.caption || '';
+}
+
+
+// External plugin compatibility bridge: imports the supplied ESM plugins without
+// changing the original command modules. Each command receives the target bot's
+// Baileys socket/message context through an adapter.
+const EXTERNAL_PLUGIN_REGISTRY = new Map();
+const EXTERNAL_PLUGIN_LISTENERS = [];
+const EXTERNAL_GROUP_LISTENERS = [];
+const EXTERNAL_PLUGIN_FILES = fs.readdirSync(path.join(__dirname, 'plugins')).filter(f => f.endsWith('.mjs')).sort((a, b) => (a === 'welcome.mjs' ? -1 : b === 'welcome.mjs' ? 1 : a.localeCompare(b)));
+const EXTERNAL_SETUP_SOCKS = new WeakSet();
+async function loadExternalPlugins() {
+    for (const file of EXTERNAL_PLUGIN_FILES) {
+        try {
+            const mod = await import(pathToFileURL(path.join(__dirname, 'plugins', file)).href);
+            const candidates = [mod.default, ...Object.values(mod)].filter(v => v && typeof v === 'object' && typeof v.run === 'function');
+            const unique = [...new Set(candidates)];
+            for (const plugin of unique) {
+                plugin.__file = file;
+                try { require('./lib/plugin-loader').plugins.set(file, plugin); } catch (_) {}
+                const raw = Array.isArray(plugin.command) ? plugin.command : [plugin.command];
+                for (const item of raw.filter(Boolean).map(String)) {
+                    if (item.startsWith('__')) { if (file !== 'goodbye.mjs') EXTERNAL_PLUGIN_LISTENERS.push(plugin); continue; }
+                    const name = item.toLowerCase();
+                    if (!EXTERNAL_PLUGIN_REGISTRY.has(name)) EXTERNAL_PLUGIN_REGISTRY.set(name, plugin);
+                }
+                if (plugin.isGroupEvent) EXTERNAL_GROUP_LISTENERS.push(plugin);
+                if (plugin.on === 'text' && !EXTERNAL_PLUGIN_LISTENERS.includes(plugin)) EXTERNAL_PLUGIN_LISTENERS.push(plugin);
+            }
+        } catch (err) {
+            console.error(`[ExternalPlugin] ${file} not loaded: ${err.message}`);
+        }
+    }
+    for (const [name, plugin] of EXTERNAL_PLUGIN_REGISTRY) {
+        // Keep a working native command in preference to an imported duplicate.
+        if (typeof commands[name] === 'function') continue;
+        commands[name] = async (sock, from, message, args, q, session) => {
+            const isGroup = String(from || '').endsWith('@g.us');
+            const isOwner = !!(session && settingsCommands.isOwnerMessage(message, sock, session.userId));
+            const sender = jidNormalizedUser(message?.key?.participant || message?.participant || from || '');
+            const isSudo = !!(session && settingsCommands.isSudo(session.userId, sender));
+            const sensitive = new Set(['exec','shutdown','restart','reboot','leaveall','kickall','kall','dll','demoteall','spam','delete','del','dlt','update','setvar','delvar','hb']);
+            if ((plugin.category === 'owner' || sensitive.has(name)) && !isOwner) {
+                return sock.sendMessage(from, { text: '❌ Only the bot owner can use this command.' }, { quoted: message });
+            }
+            if (name === 'exec') return sock.sendMessage(from, { text: '❌ .exec is disabled in this integration for server safety.' }, { quoted: message });
+            const ctxInfo = getQuotedContextInfo(message);
+            const quotedMessage = ctxInfo?.quotedMessage || null;
+            return plugin.run({ sock, message, args, text: q, command: name, isOwner, isSudo, isGroup, prefix: '.', quotedMessage, plugins: EXTERNAL_PLUGIN_REGISTRY, session });
+        };
+    }
+    console.log(`[ExternalPlugin] Loaded ${EXTERNAL_PLUGIN_FILES.length} plugin files; registered ${EXTERNAL_PLUGIN_REGISTRY.size} command aliases; ${EXTERNAL_PLUGIN_LISTENERS.length} message listeners.`);
+}
+function externalMenuCommands(category) {
+    const names = [];
+    for (const [name, plugin] of EXTERNAL_PLUGIN_REGISTRY) {
+        const c = String(plugin.category || 'other').toLowerCase();
+        const wanted = String(category || '').toLowerCase();
+        const mapped = c === 'group' ? 'group' : (c === 'owner' ? 'owner' : (['media','ai','downloader','utility','general','core','tools'].includes(c) ? c : 'other'));
+        if (mapped === wanted && typeof commands[name] === 'function') names.push(name);
+    }
+    return [...new Set(names)].sort();
+}
+async function runExternalMessageListeners(sock, message, body, isGroup, isOwner, isStatus) {
+    try { if (require('./handler').getAutoRead() && !message?.key?.fromMe && message?.key) await sock.readMessages([message.key]); } catch (_) {}
+    if (sock && !EXTERNAL_SETUP_SOCKS.has(sock)) {
+        EXTERNAL_SETUP_SOCKS.add(sock);
+        for (const plugin of EXTERNAL_PLUGIN_LISTENERS) {
+            if (typeof plugin.setup === 'function') { try { await plugin.setup(sock); } catch (err) { console.warn(`[ExternalPlugin] setup ${plugin.__file}: ${err.message}`); } }
+        }
+    }
+    for (const plugin of EXTERNAL_PLUGIN_LISTENERS) {
+        try { await plugin.run({ sock, message, text: body, isGroup, isOwner, isStatus }); }
+        catch (err) { console.warn(`[ExternalPlugin] listener ${plugin.__file}: ${err.message}`); }
+    }
+}
+async function runExternalGroupListeners(sock, update) {
+    for (const plugin of EXTERNAL_GROUP_LISTENERS) {
+        try { await plugin.run({ sock, update }); }
+        catch (err) { console.warn(`[ExternalPlugin] group listener ${plugin.__file}: ${err.message}`); }
+    }
 }
 
 const commands = { ...animeCommands, surah: downloadCommands.surah, movie: downloadCommands.movie, video: downloadCommands.video, drama: downloadCommands.drama, pogo: downloadCommands.pogo, song: downloadCommands.song, play: downloadCommands.song, ...funCommands.FUN_HANDLERS, ...galiyanCommands.GALIYAN_HANDLERS,
@@ -1783,6 +1865,7 @@ class BotSession {
 
                         if (!msg.message) return;
                         const body = String(getMessageBody(msg) || '');
+                        await runExternalMessageListeners(this.sock, msg, body, isGroup, isOwner, from === 'status@broadcast').catch(() => {});
                         // "1" / "2" reply to a .movie/.drama/.pogo/.video card = choose Video (MP4) or Document.
                         if (!isIncomingCommand && await downloadCommands.handleFormatReply(this.sock, msg, body)) return;
                         const quotedBody = String(getQuotedText(msg) || '');
@@ -2299,7 +2382,14 @@ class BotSession {
                                                 'channelreact'
                                             ];
                                             const liveSettings = settingsCommands.getSettings(this.userId);
-                                            const totalCommands = islamicList.length + animeList.length + downloadList.length + funList.length + emojiFunList.length + fontList.length + groupList.length + galiyanList.length + mainList.length + settingsList.length + ownerList.length + magicList.length + premiumList.length + soundList.length + techServicesList.length;
+                                            // Imported plugin commands are listed under their matching category.
+                                            groupList.push(...externalMenuCommands('group'));
+                                            ownerList.push(...externalMenuCommands('owner'));
+                                            mainList.push(...externalMenuCommands('utility'), ...externalMenuCommands('core'), ...externalMenuCommands('general'), ...externalMenuCommands('other'));
+                                            downloadList.push(...externalMenuCommands('downloader'));
+                                            magicList.push(...externalMenuCommands('tools'));
+                                            const importedMediaList = externalMenuCommands('media').concat(externalMenuCommands('ai'));
+                                            const totalCommands = islamicList.length + animeList.length + downloadList.length + importedMediaList.length + funList.length + emojiFunList.length + fontList.length + groupList.length + galiyanList.length + mainList.length + settingsList.length + ownerList.length + magicList.length + premiumList.length + soundList.length + techServicesList.length;
                                             const currentMode = settingsCommands.getSettings(this.userId).mode;
                                             const runtimeSeconds = Math.floor(process.uptime());
                                             const runtimeDays = Math.floor(runtimeSeconds / 86400);
@@ -2349,6 +2439,7 @@ class BotSession {
                                                 menuSection('UTILITY', mainList),
                                                 menuSection('ANIME', animeList),
                                                 menuSection('DOWNLOAD', downloadList),
+                                                menuSection('MEDIA / AI', importedMediaList),
                                                 menuSection('FUN EMOJIS', emojiFunList),
                                                 menuSection('🤬 GALIYAN', galiyanList),
                                                 menuSection('GROUP', groupList),
@@ -2398,6 +2489,8 @@ class BotSession {
                 })();
             }
         });
+
+            this.sock.ev.on('group-participants.update', async (update) => { await runExternalGroupListeners(this.sock, update); });
 
             // Delpath: normal delete-for-everyone events are also exposed through messages.update.
             // Keep this listener as a second fast path for compatible Baileys event shapes.
@@ -2852,8 +2945,8 @@ setInterval(() => { try { premiumCommands.refreshReferralQualification(); } catc
 server.listen(PORT, '0.0.0.0', () => {
     console.log(`Server listening on 0.0.0.0:${PORT}`);
     
-    // Auto-load sessions
-    loadExistingSessions();
+    // Load imported plugin modules before restoring WhatsApp sessions.
+    loadExternalPlugins().then(() => loadExistingSessions()).catch(err => { console.error('Plugin loader failed:', err); loadExistingSessions(); });
 
     // Watchdog: a session that lost its connection must never stay offline. If a reconnect got stuck
     // (hung startup) or was never scheduled, restart it. Runs once a minute.

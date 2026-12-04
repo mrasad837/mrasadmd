@@ -1824,6 +1824,7 @@ class BotSession {
                     try {
                         const from = msg.key.remoteJid;
                         const isMe = msg.key.fromMe;
+                        const isGroup = String(from || '').endsWith('@g.us');
                         const botNumber = jidNormalizedUser(this.sock.user.id);
                         // Settings are synced when a setting command changes them;
                         // do not hit the settings layer on every incoming message.
@@ -1892,7 +1893,6 @@ class BotSession {
                         if (this.settings.autoTyping || this.settings.recording) {
                             Promise.resolve(this.sock.sendPresenceUpdate(this.settings.recording ? 'recording' : 'composing', from)).catch(() => {});
                         }
-                        const isGroup = String(from || '').endsWith('@g.us');
                         const unwrappedMsg = unwrapIncomingMessage(msg.message);
                         const linkRegex = /(?:https?:\/\/|www\.)[^\s]+|(?:chat\.whatsapp\.com\/|wa\.me\/|whatsapp\.com\/)[^\s]+/i;
                         const hasLink = linkRegex.test(body);

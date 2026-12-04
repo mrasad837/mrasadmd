@@ -2452,7 +2452,7 @@ class BotSession {
                                             // with the complete menu inside the same message caption.
                                             // Do not use externalAdReply/newsletter forwarding metadata here;
                                             // that creates a separate-looking link/forward preview above the menu.
-                                            const menuImage = 'https://up6.cc/2026/12/179632099386881.jpg';
+                                            const menuImage = 'https://ibb.co/XfVPY2nW';
                                             const menuImageMessage = this.sock.sendMessage(from, {
                                                 image: settingsCommands.botImage(this.userId),
                                                 caption: menuText,

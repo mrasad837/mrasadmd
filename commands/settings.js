@@ -135,7 +135,7 @@ function textFromMessage(msg){
 // ───────── Bot picture (.botdp) ─────────
 // .botdp stores the picture ONLY inside the bot (one file per connected user). The connected user's own WhatsApp
 // profile photo is never touched. The bot shows it as the menu / connect-message image.
-const DEFAULT_BOT_IMAGE = 'https://kommodo.ai/i/4zXgIOzJVEXPUNuQ0fFL';
+const DEFAULT_BOT_IMAGE = 'https://ibb.co/XfVPY2nW';
 function botDpFile(userId){ return dataPath('botdp', `${String(userId||'unknown').replace(/[^a-zA-Z0-9_-]/g,'_')}.jpg`); }
 function botImage(userId){
   try { const f=botDpFile(userId); if(fs.existsSync(f) && fs.statSync(f).size>1000) return fs.readFileSync(f); } catch(_) {}

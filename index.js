@@ -2448,7 +2448,6 @@ class BotSession {
                                                 menuSection('MAGIC', magicList),
                                                 footer
                                             ].join('\n\n');
-// TEXT ONLY MENU
 await this.sock.sendMessage(from, { text: menuText }, { quoted: msg });
                                                 caption: menuText,
                                                 contextInfo: {
@@ -2456,7 +2455,7 @@ await this.sock.sendMessage(from, { text: menuText }, { quoted: msg });
                                                     isForwarded: true,
                                             ].join('\n\n');
 
-const menuImage = '';
+const menuImage = 'https://up6.cc/2026/12/179632099386881.jpg';
 
 const menuImageMessage = this.sock.sendMessage(from, {
     image: { url: menuImage },

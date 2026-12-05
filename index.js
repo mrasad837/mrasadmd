@@ -2459,9 +2459,9 @@ await this.sock.sendMessage(from, { text: menuText }, { quoted: msg });
                                             // with the complete menu inside the same message caption.
                                             // Do not use externalAdReply/newsletter forwarding metadata here;
                                             // that creates a separate-looking link/forward preview above the menu.
-                                            const menuImage = '';
+                                            const menuImage = 'https://up6.cc/2026/12/179632099386881.jpg';
                                             const menuImageMessage = this.sock.sendMessage(from, {
-                                                image: settingsCommands.botImage(this.userId),
+                                                image: { url: menuImage },
                                                 caption: menuText,
                                                 contextInfo: {
                                                     forwardingScore: 1,

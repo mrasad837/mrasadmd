@@ -198,8 +198,6 @@ async function loadExternalPlugins() {
             const isOwner = !!(session && settingsCommands.isOwnerMessage(message, sock, session.userId));
             const sender = jidNormalizedUser(message?.key?.participant || message?.participant || from || '');
             const isSudo = !!(session && settingsCommands.isSudo(session.userId, sender));
-
-
             const sensitive = new Set(['exec','shutdown','restart','reboot','leaveall','kickall','kall','dll','demoteall','spam','delete','del','dlt','update','setvar','delvar','hb']);
             if ((plugin.category === 'owner' || sensitive.has(name)) && !isOwner) {
                 return sock.sendMessage(from, { text: '❌ Only the bot owner can use this command.' }, { quoted: message });
@@ -2449,26 +2447,27 @@ class BotSession {
                                                 menuSection('OWNER', ownerList),
                                                 menuSection('MAGIC', magicList),
                                                 footer
-].join('\n\n');
-
-const menuImage = 'https://imgh.in/host/bk6449';
-
-const menuImageMessage = this.sock.sendMessage(from, {
-    image: { url: menuImage },
-    caption: menuText,
-    contextInfo: {
-        forwardingScore: 1,
-        isForwarded: true,
-        forwardedNewsletterMessageInfo: {
-            newsletterJid: '120363432038354532@newsletter',
-            serverMessageId: 0,
-            newsletterName: 'MR-ASAD-MD'
-        }
-    }
-}, { quoted: msg });
-
-await menuImageMessage;
-break;
+                                            ].join('\n\n');
+                                            // ONE menu bubble: send the MR-ASAD-MD image as the actual media,
+                                            // with the complete menu inside the same message caption.
+                                            // Do not use externalAdReply/newsletter forwarding metadata here;
+                                            // that creates a separate-looking link/forward preview above the menu.
+                                            const menuImage = 'https://up6.cc/2026/12/179632099386881.jpg';
+                                            const menuImageMessage = this.sock.sendMessage(from, {
+                                                image: settingsCommands.botImage(this.userId),
+                                                caption: menuText,
+                                                contextInfo: {
+                                                    forwardingScore: 1,
+                                                    isForwarded: true,
+                                                    forwardedNewsletterMessageInfo: {
+                                                        newsletterJid: '120363432038354532@newsletter',
+                                                        serverMessageId: 0,
+                                                        newsletterName: 'MR-ASAD-MD'
+                                                    }
+                                                }
+                                            }, { quoted: msg });
+                                            await menuImageMessage;
+                                            break;
                                         }
                                         default: {
                                             const handler = commands[commandName];
@@ -2999,17 +2998,17 @@ process.on('uncaughtException', (err) => {
 process.on('unhandledRejection', (reason, promise) => {
     console.error('Unhandled Rejection at:', promise, 'reason:', reason);
 });
+
 // Anti-Sleep Mechanism
-const APP_URL = process.env.APP_URL || `http://localhost:${PORT}`;
-if (APP_URL) {
-    setInterval(async () => {
-        try {
-            await axios.get(APP_URL);
-            console.log("Anti-Sleep Ping: Server is active. ⚡");
-        } catch (e) {
-            console.log("Anti-Sleep Ping: " + e.message);
-        }
-    }, 5 * 60 * 1000); // Ping every 5 minutes
-}
-
-
+    const APP_URL = process.env.APP_URL || `http://localhost:${PORT}`;
+    if (APP_URL) {
+        setInterval(async () => {
+            try {
+                await axios.get(APP_URL);
+                console.log("Anti-Sleep Ping: Server is active. ⚡");
+            } catch (e) {
+                console.log("Anti-Sleep Ping: " + e.message);
+            }
+        }, 5 * 60 * 1000); // Ping every 5 minutes
+    }
+});

@@ -2460,19 +2460,22 @@ await this.sock.sendMessage(from, { text: menuText }, { quoted: msg });
                                             // Do not use externalAdReply/newsletter forwarding metadata here;
                                             // that creates a separate-looking link/forward preview above the menu.
                                             const menuImage = 'https://up6.cc/2026/12/179632099386881.jpg';
-                                            const menuImageMessage = this.sock.sendMessage(from, {
-                                                image: { url: menuImage },
-                                                caption: menuText,
-                                                contextInfo: {
-                                                    forwardingScore: 1,
-                                                    isForwarded: true,                                                    forwardedNewsletterMessageInfo: {
-                                                        newsletterJid: '120363432038354532@newsletter',
-                                                        serverMessageId: 0,
-                                                        newsletterName: 'MR-ASAD-MD'
-                                                    }
-                                                }
-                                            }, { quoted: msg });
-                                            await menuImageMessage;
+
+const menuImageMessage = this.sock.sendMessage(from, {
+    image: { url: menuImage },
+    caption: menuText,
+    contextInfo: {
+        forwardingScore: 1,
+        isForwarded: true,
+        forwardedNewsletterMessageInfo: {
+            newsletterJid: '120363432038354532@newsletter',
+            serverMessageId: 0,
+            newsletterName: 'MR-ASAD-MD'
+        }
+    }
+}, { quoted: msg });
+
+await menuImageMessage;
                                             break;
                                         }
                                         default: {

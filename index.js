@@ -2999,18 +2999,17 @@ process.on('uncaughtException', (err) => {
 process.on('unhandledRejection', (reason, promise) => {
     console.error('Unhandled Rejection at:', promise, 'reason:', reason);
 });
-
 // Anti-Sleep Mechanism
-    const APP_URL = process.env.APP_URL || `http://localhost:${PORT}`;
-    if (APP_URL) {
-        setInterval(async () => {
-            try {
-                await axios.get(APP_URL);
-                console.log("Anti-Sleep Ping: Server is active. ⚡");
-            } catch (e) {
-                console.log("Anti-Sleep Ping: " + e.message);
-            }
-        }, 5 * 60 * 1000); // Ping every 5 minutes
-    }
+const APP_URL = process.env.APP_URL || `http://localhost:${PORT}`;
+if (APP_URL) {
+    setInterval(async () => {
+        try {
+            await axios.get(APP_URL);
+            console.log("Anti-Sleep Ping: Server is active. ⚡");
+        } catch (e) {
+            console.log("Anti-Sleep Ping: " + e.message);
+        }
+    }, 5 * 60 * 1000); // Ping every 5 minutes
 }
+
 

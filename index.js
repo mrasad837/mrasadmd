@@ -197,7 +197,8 @@ async function loadExternalPlugins() {
             const isGroup = String(from || '').endsWith('@g.us');
             const isOwner = !!(session && settingsCommands.isOwnerMessage(message, sock, session.userId));
             const sender = jidNormalizedUser(message?.key?.participant || message?.participant || from || '');
-            const isSudo = !!(session && settingsCommands.isSudo(session.userId, sender);
+            const isSudo = !!(session && settingsCommands.isSudo(session.userId, sender));
+
 
             const sensitive = new Set(['exec','shutdown','restart','reboot','leaveall','kickall','kall','dll','demoteall','spam','delete','del','dlt','update','setvar','delvar','hb']);
             if ((plugin.category === 'owner' || sensitive.has(name)) && !isOwner) {

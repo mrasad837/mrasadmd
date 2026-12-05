@@ -2456,7 +2456,7 @@ await this.sock.sendMessage(from, { text: menuText }, { quoted: msg });
                                                     isForwarded: true,
                                             ].join('\n\n');
 
-const menuImage = 'https://up6.cc/2026/12/179632099386881.jpg';
+const menuImage = '';
 
 const menuImageMessage = this.sock.sendMessage(from, {
     image: { url: menuImage },
